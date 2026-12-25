@@ -1,0 +1,108 @@
+# German translation of wattling
+msgid ""
+msgstr ""
+"Project-Id-Version: wattling\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Show for a few seconds above everything, as after plugging in a charger."
+msgstr "Einige Sekunden über allem anzeigen, wie nach dem Einstecken eines Ladegeräts."
+
+msgctxt "@info charger"
+msgid "Connecting…"
+msgstr "Verbinden …"
+
+msgctxt "@info charger"
+msgid "Slow charging, USB"
+msgstr "Langsames Laden, USB"
+
+msgctxt "@info charger"
+msgid "Charging"
+msgstr "Laden"
+
+msgctxt "@info charger"
+msgid "Fast charging, USB PD"
+msgstr "Schnellladen, USB-PD"
+
+msgctxt "@info charger"
+msgid "Direct charging"
+msgstr "Direktladen"
+
+msgctxt "@info charger"
+msgid "Reduced, the phone is warm"
+msgstr "Gedrosselt, Telefon ist warm"
+
+msgctxt "@info charger"
+msgid "Battery full"
+msgstr "Akku voll"
+
+msgctxt "@info charger"
+msgid "Charge limit reached"
+msgstr "Ladelimit erreicht"
+
+msgctxt "@info charger"
+msgid "Paused, the battery is too cold"
+msgstr "Pause, Akku ist zu kalt"
+
+msgctxt "@info charger"
+msgid "Paused, the battery is too hot"
+msgstr "Pause, Akku ist zu heiß"
+
+msgctxt "@info charger"
+msgid "Not charging"
+msgstr "Lädt nicht"
+
+msgctxt "@info charger"
+msgid "On battery"
+msgstr "Akkubetrieb"
+
+msgctxt "@info duration"
+msgid "%1 min"
+msgstr "%1 min"
+
+msgctxt "@info duration hours minutes"
+msgid "%1 h %2"
+msgstr "%1 h %2"
+
+msgctxt "@info time on battery"
+msgid "%1 left"
+msgstr "noch %1"
+
+msgctxt "@info percent, duration"
+msgid "%1% in %2"
+msgstr "%1 % in %2"
+
+msgctxt "@info duration"
+msgid "full in %1"
+msgstr "voll in %1"
+
+msgctxt "@info battery charge"
+msgid "%1%"
+msgstr "%1 %"
+
+msgctxt "@title:column"
+msgid "Charger"
+msgstr "Ladegerät"
+
+msgctxt "@title:column"
+msgid "Battery"
+msgstr "Akku"
+
+msgctxt "@label"
+msgid "Voltage"
+msgstr "Spannung"
+
+msgctxt "@label"
+msgid "Current"
+msgstr "Strom"
+
+msgctxt "@label most power the charger offers"
+msgid "Up to"
+msgstr "Kann bis"
+
+msgctxt "@label"
+msgid "Temperature"
+msgstr "Temperatur"

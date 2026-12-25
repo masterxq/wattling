@@ -1,0 +1,20 @@
+Source: wattling
+Section: utils
+Priority: optional
+Maintainer: masterxq <masterxq@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13), cmake, extra-cmake-modules, gettext, libkf6i18n-dev, libkscreen-dev,
+ liblayershellqtinterface-dev, libwayland-bin, libwayland-dev, plasma-wayland-protocols, qt6-base-dev,
+ qt6-declarative-dev, qt6-shader-baker, qt6-shadertools-dev
+Standards-Version: 4.7.0
+Rules-Requires-Root: no
+
+Package: wattling
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends}, qml6-module-qtqml-workerscript, qml6-module-qtquick,
+ qml6-module-qtquick-shapes, qml6-module-qtquick-window
+Description: charging screen for Linux phones
+ Shows the charging power as a speedometer, with the voltage, the current and
+ the capabilities of the charger next to those of the battery. The screen
+ appears for a few seconds when a charger is plugged in, also above the lock
+ screen of Plasma, and leaves the phone as it was. It can also be opened like
+ any application; without a charger it shows what the phone consumes.

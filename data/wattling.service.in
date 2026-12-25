@@ -1,0 +1,8 @@
+[Unit]
+Description=Charging screen after plugging in
+ConditionEnvironment=WAYLAND_DISPLAY
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=@CMAKE_INSTALL_FULL_BINDIR@/wattling --plugged
+Slice=session.slice

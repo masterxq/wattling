@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Wattling
+GenericName=Charging Monitor
+GenericName[de]=Ladeanzeige
+Comment=Charging power as a speedometer
+Comment[de]=Ladeleistung als Tacho
+Exec=@CMAKE_INSTALL_FULL_BINDIR@/wattling
+Icon=io.github.masterxq.Wattling
+Categories=Qt;System;Monitor;
+Keywords=battery;charging;charger;power;watt;
+Keywords[de]=Akku;Laden;Ladegerät;Leistung;Watt;Tacho;
+X-KDE-FormFactor=desktop;tablet;handset;
+X-KDE-Wayland-Interfaces=kde_lockscreen_overlay_v1
