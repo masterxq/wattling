@@ -22,6 +22,7 @@ Window {
         case Charge.Connecting: return i18nc("@info charger", "Connecting…")
         case Charge.Slow: return i18nc("@info charger", "Slow charging, USB")
         case Charge.Normal: return i18nc("@info charger", "Charging")
+        case Charge.Quick: return i18nc("@info charger", "Fast charging, Quick Charge")
         case Charge.PowerDelivery: return i18nc("@info charger", "Fast charging, USB PD")
         case Charge.Direct: return i18nc("@info charger", "Direct charging")
         case Charge.Warm: return i18nc("@info charger", "Reduced, the phone is warm")
@@ -32,6 +33,21 @@ Window {
         case Charge.Paused: return i18nc("@info charger", "Not charging")
         }
         return i18nc("@info charger", "On battery")
+    }
+
+    function mode(mode: int): string {
+        switch (mode) {
+        case Charge.OnBattery: return i18nc("@info how the port is used", "Discharging")
+        case Charge.FeedsDevice: return i18nc("@info how the port is used", "Powers device")
+        case Charge.Computer: return i18nc("@info how the port is used", "PC")
+        case Charge.ComputerData: return i18nc("@info how the port is used", "PC/Data")
+        case Charge.Adapter: return i18nc("@info how the port is used, a plain 5 V charger", "Adapter")
+        case Charge.TypeC: return "USB-C"
+        case Charge.QuickCharge: return "QC"
+        case Charge.PdFixed: return "PD"
+        case Charge.PdPps: return "PPS"
+        }
+        return i18nc("@info how the port is used", "Unknown")
     }
 
     function duration(seconds: int): string {
@@ -68,29 +84,33 @@ Window {
 
         ShaderEffect {
             anchors.fill: parent
-            property real level: Math.min(1, window.watt / 35)
+            property real level: Math.min(1, window.watt / Charge.gaugeWatt)
+            // the glow follows the gauge
+            property size centre: design.wide ? Qt.size(-219, 8) : Qt.size(0, -150)
             property size size: Qt.size(width / design.scale, height / design.scale)
             fragmentShader: "qrc:/qml/sky.frag.qsb"
         }
 
         Item {
             id: design
-            width: 412
-            height: 860
+            readonly property bool wide: parent.width > parent.height
+            width: wide ? 850 : 412
+            height: wide ? 412 : 860
             anchors.centerIn: parent
             scale: Math.min(parent.width / width, parent.height / height)
 
             Gauge {
                 x: -16
-                y: 58
+                y: design.wide ? -8 : 58
                 scale: 412 / 444
                 scaleFactor: design.scale * scale
                 watt: window.watt
+                max: Charge.gaugeWatt
                 mark: Charge.plugged ? Charge.chargerMaxWatt : NaN
             }
             Row {
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: 206
+                x: 206 - width / 2
+                y: design.wide ? 140 : 206
                 spacing: 7
                 Text {
                     id: number
@@ -110,8 +130,8 @@ Window {
                 }
             }
             Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: 312
+                x: 91
+                y: design.wide ? 246 : 312
                 width: 230
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
@@ -121,8 +141,8 @@ Window {
             }
 
             Row {
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: 470
+                x: (design.wide ? 644 : 206) - width / 2
+                y: design.wide ? 36 : 470
                 spacing: 24
                 Penguin {
                     level: Math.max(0, Charge.percent) / 100
@@ -146,11 +166,12 @@ Window {
             }
 
             Details {
-                x: 30
-                y: 636
-                width: 162
+                x: design.wide ? 450 : 30
+                y: design.wide ? 186 : 636
+                width: design.wide ? 180 : 162
                 title: i18nc("@title:column", "Charger")
                 rows: [
+                    [i18nc("@label", "Mode"), window.mode(Charge.mode)],
                     [i18nc("@label", "Voltage"), Charge.plugged ? window.num(Charge.chargerVolt, 1, "V") : "–"],
                     [i18nc("@label", "Current"), Charge.plugged ? window.num(Charge.chargerAmp, 2, "A") : "–"],
                     [i18nc("@label most power the charger offers", "Up to"),
@@ -158,15 +179,16 @@ Window {
                 ]
             }
             Details {
-                x: 220
-                y: 636
-                width: 162
+                x: design.wide ? 658 : 220
+                y: design.wide ? 186 : 636
+                width: design.wide ? 180 : 162
                 title: i18nc("@title:column", "Battery")
                 rows: [
                     [i18nc("@label", "Voltage"), window.num(Charge.batteryVolt, 2, "V")],
                     [i18nc("@label", "Current"), window.num(Charge.batteryAmp, 2, "A")],
                     [i18nc("@label", "Temperature"), window.num(Charge.celsius, 0, "°C")]
-                ]
+                ].concat(Charge.hasBoard
+                    ? [[i18nc("@label temperature of the main board", "Board"), window.num(Charge.boardCelsius, 0, "°C")]] : [])
             }
         }
 

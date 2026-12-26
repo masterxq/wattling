@@ -50,7 +50,7 @@ class Tests : public QObject
         put("typec/port0/power_role", role);
         put("typec/port0-partner/type", "unknown");
     }
-    Reading read() { return readSupplies(m_dir->path()); }
+    Reading read(const Hardware &hw = Hardware()) { return readSupplies(m_dir->path(), hw); }
 
 private Q_SLOTS:
     void init() { m_dir = new QTemporaryDir; }
@@ -76,6 +76,7 @@ private Q_SLOTS:
         put("typec/port0-partner/usb_power_delivery/source-capabilities/4:programmable_supply/maximum_current", "2000mA");
         const Reading r = read();
         QCOMPARE(r.state, Reading::PowerDelivery);
+        QCOMPARE(r.mode, Reading::PdFixed);
         QCOMPARE(r.chargerAmp, 2.18); // the contract of the port is not a measurement
         QCOMPARE(qRound(r.chargerMaxWatt), 22);
     }
@@ -91,6 +92,7 @@ private Q_SLOTS:
         }
         const Reading r = read();
         QCOMPARE(r.state, Reading::Direct);
+        QCOMPARE(r.mode, Reading::PdPps);
         QCOMPARE(r.chargerAmp, 3.05);
         QCOMPARE(r.chargerVolt, 8.85);
     }
@@ -119,6 +121,76 @@ private Q_SLOTS:
         put("thermal/cooling_device3/type", "mt6360-chg");
         put("thermal/cooling_device3/cur_state", "2");
         QCOMPARE(read().state, Reading::Warm);
+    }
+    void modes()
+    {
+        battery("Charging", "50", "900000", "300");
+        const auto bc = [this](const char *v) { put("power_supply/mt6360-chg.5.auto/usb_type", v); };
+        partner("source [sink]");
+        put("typec/port0/power_operation_mode", "default");
+        charger("1", "5000000", "1000000", "[C] PD PD_PPS");
+        QCOMPARE(read().mode, Reading::UnknownMode);
+        bc("Unknown SDP [DCP] CDP");
+        QCOMPARE(read().mode, Reading::Adapter);
+        bc("Unknown [SDP] DCP CDP");
+        QCOMPARE(read().mode, Reading::Computer);
+        put("typec/port0/power_operation_mode", "3.0A");
+        QCOMPARE(read().mode, Reading::TypeC);
+        put("udc/11201000.usb/state", "configured");
+        QCOMPARE(read().mode, Reading::ComputerData);
+        bc("Unknown SDP [DCP] CDP");
+        put("power_supply/mt6360-chg.5.auto/input_current_limit", "1500000");
+        charger("1", "9000000", "1300000", "[C] PD PD_PPS");
+        QCOMPARE(read().mode, Reading::QuickCharge);
+        QCOMPARE(read().state, Reading::Quick);
+        QCOMPARE(read().chargerMaxWatt, 13.5); // not the 5 V of the port
+        charger("2", "9000000", "1300000", "C PD [PD_PPS]");
+        QCOMPARE(read().mode, Reading::PdPps);
+        charger("0", "0", "0", "[C] PD PD_PPS");
+        partner("[source] sink");
+        QCOMPARE(read().mode, Reading::FeedsDevice);
+    }
+    void board()
+    {
+        battery("Discharging", "50", "-400000", "250");
+        put("thermal/thermal_zone0/type", "ntc-a");
+        put("thermal/thermal_zone0/temp", "41000");
+        put("thermal/thermal_zone1/type", "ntc-b");
+        put("thermal/thermal_zone1/temp", "42400");
+        put("thermal/thermal_zone2/type", "cpu");
+        put("thermal/thermal_zone2/temp", "70000");
+        QVERIFY(std::isnan(read().boardCelsius));
+        Hardware hw;
+        hw.boardSensors = {QStringLiteral("ntc-*")};
+        QCOMPARE(read(hw).boardCelsius, 42.4);
+    }
+    void hardware()
+    {
+        const auto file = [this](const char *name, const char *content) {
+            const QString p = m_dir->filePath(QLatin1String(name));
+            QFile f(p);
+            if (f.open(QIODevice::WriteOnly))
+                f.write(content);
+            return p;
+        };
+        const QString phone = file("phone.ini", "[Board]\nSensors=ntc-a, ntc-b\n[Gauge]\nMaxWatt=68\n");
+        const QString user = file("user.ini", "[Board]\nSensors=ntc-c\n[Battery]\nHotFrom=nonsense\n[Charger]\nDirect=\n");
+        Hardware h = Hardware::fromFiles({phone});
+        QCOMPARE(h.boardSensors, QStringList({QStringLiteral("ntc-a"), QStringLiteral("ntc-b")}));
+        h = Hardware::fromFiles({phone, user});
+        QCOMPARE(h.boardSensors, QStringList(QStringLiteral("ntc-c")));
+        QCOMPARE(h.gaugeWatt, 68.0); // the user replaces single keys
+        QCOMPARE(h.hotFrom, 50.0);
+        QVERIFY(h.direct.isEmpty());
+        // the example shows the defaults
+        const Hardware e = Hardware::fromFiles({QStringLiteral(SOURCE_DIR "/data/device.ini")}), d;
+        QCOMPARE(e.direct, d.direct);
+        QCOMPARE(e.contract, d.contract);
+        QCOMPARE(e.throttle, d.throttle);
+        QCOMPARE(e.ignore, d.ignore);
+        QCOMPARE(e.coldUpTo, d.coldUpTo);
+        QCOMPARE(e.hotFrom, d.hotFrom);
+        QCOMPARE(e.gaugeWatt, d.gaugeWatt);
     }
     void timeToFull()
     {

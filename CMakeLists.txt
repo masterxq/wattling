@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(wattling LANGUAGES C CXX VERSION 0.1.0)
+project(wattling LANGUAGES C CXX VERSION 0.2.0)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -18,7 +18,7 @@ include(GNUInstallDirs)
 
 add_compile_definitions(QT_NO_CAST_FROM_ASCII QT_NO_KEYWORDS WATTLING_VERSION="${PROJECT_VERSION}")
 
-add_library(wattlingcore STATIC src/charge.cpp src/charge.h)
+add_library(wattlingcore STATIC src/charge.cpp src/charge.h src/hardware.cpp src/hardware.h)
 target_include_directories(wattlingcore PUBLIC src)
 target_link_libraries(wattlingcore PUBLIC Qt6::Core)
 
@@ -40,9 +40,13 @@ install(FILES ${CMAKE_CURRENT_BINARY_DIR}/io.github.masterxq.Wattling.desktop
         DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 install(FILES data/io.github.masterxq.Wattling.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
 
+# An example only: the values of a phone come with the package of that phone
+install(FILES data/device.ini DESTINATION ${CMAKE_INSTALL_DOCDIR}/examples)
+
 ki18n_install(po)
 
 enable_testing()
 add_executable(wattling-test tests/test.cpp)
+target_compile_definitions(wattling-test PRIVATE SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 target_link_libraries(wattling-test PRIVATE wattlingcore Qt6::Test)
 add_test(NAME wattling-test COMMAND wattling-test)

@@ -56,14 +56,37 @@ double offeredWatt(const QString &partner)
     return watt;
 }
 
-bool throttled(const QString &root)
+// The hottest of the thermal zones with these types
+double hottest(const QString &root, const QStringList &types)
+{
+    double celsius = nan;
+    if (types.isEmpty())
+        return celsius;
+    const QString base = root + QStringLiteral("/sys/class/thermal");
+    for (const QString &e : entries(base, QStringLiteral("thermal_zone*"))) {
+        const QString d = base + QLatin1Char('/') + e + QLatin1Char('/');
+        if (matches(types, text(d + QStringLiteral("type"))))
+            celsius = better(celsius, number(d + QStringLiteral("temp"), 1e-3));
+    }
+    return celsius;
+}
+
+// A computer has set up the phone as a USB device
+bool usbData(const QString &root)
+{
+    const QString base = root + QStringLiteral("/sys/class/udc");
+    for (const QString &e : entries(base))
+        if (text(base + QLatin1Char('/') + e + QStringLiteral("/state")) == QLatin1String("configured"))
+            return true;
+    return false;
+}
+
+bool throttled(const QString &root, const QStringList &types)
 {
     const QString base = root + QStringLiteral("/sys/class/thermal");
     for (const QString &e : entries(base, QStringLiteral("cooling_device*"))) {
         const QString d = base + QLatin1Char('/') + e + QLatin1Char('/');
-        const QString type = text(d + QStringLiteral("type"));
-        if ((type.endsWith(QLatin1String("-chg")) || type.startsWith(QLatin1String("sc8551")))
-            && number(d + QStringLiteral("cur_state")) > 0)
+        if (matches(types, text(d + QStringLiteral("type"))) && number(d + QStringLiteral("cur_state")) > 0)
             return true;
     }
     return false;
@@ -73,22 +96,25 @@ bool throttled(const QString &root)
 
 Reading::Reading()
     : chargerVolt(nan), chargerAmp(nan), chargerMaxWatt(nan), batteryVolt(nan), batteryAmp(nan), celsius(nan),
-      fullAh(nan), nowAh(nan)
+      boardCelsius(nan), fullAh(nan), nowAh(nan)
 {
 }
 
-Reading readSupplies(const QString &root)
+Reading readSupplies(const QString &root, const Hardware &hw)
 {
     Reading r;
     const QString base = root + QStringLiteral("/sys/class/power_supply");
-    QString status;
-    bool online = false, contract = false, pd = false, direct = false;
+    QString status, bc; // bc: what the data lines tell about the charger
+    bool online = false, contract = false, pd = false, pps = false, direct = false;
+    double limitWatt = nan; // at the input, as set by the driver
 
     for (const QString &name : entries(base)) {
         const QString d = base + QLatin1Char('/') + name + QLatin1Char('/');
         const QString type = text(d + QStringLiteral("type"));
         if (type == QLatin1String("Battery")) {
-            if (text(d + QStringLiteral("scope")) == QLatin1String("Device") || !status.isEmpty())
+            if (hw.batteryName.isEmpty()
+                    ? text(d + QStringLiteral("scope")) == QLatin1String("Device") || !status.isEmpty()
+                    : name != hw.batteryName)
                 continue; // a mouse, or a second battery
             status = text(d + QStringLiteral("status"));
             r.percent = int(number(d + QStringLiteral("capacity")));
@@ -102,22 +128,30 @@ Reading readSupplies(const QString &root)
                 r.limit = int(limit);
             continue;
         }
-        if (!(number(d + QStringLiteral("online")) > 0))
+        const double on = number(d + QStringLiteral("online"));
+        if (!(on > 0) || matches(hw.ignore, name))
             continue;
         online = true;
         const double volt = number(d + QStringLiteral("voltage_now"), 1e-6);
         const double amp = number(d + QStringLiteral("current_now"), 1e-6);
-        if (name.startsWith(QLatin1String("tcpm-source-psy")) || name.startsWith(QLatin1String("ucsi-source-psy"))) {
+        if (matches(hw.contract, name)) {
             // the port reports what was agreed, not what flows
             contract = true;
-            const QString usb = text(d + QStringLiteral("usb_type"));
-            pd = usb.contains(QLatin1String("[PD"));
+            pd = text(d + QStringLiteral("usb_type")).contains(QLatin1String("[PD"));
+            pps = pd && on > 1; // 1: a fixed voltage, 2: a programmable one
             const double max = number(d + QStringLiteral("current_max"), 1e-6);
             r.chargerMaxWatt = better(r.chargerMaxWatt, better(volt, number(d + QStringLiteral("voltage_max"), 1e-6)) * max);
             continue;
         }
-        if (type == QLatin1String("Mains") && name.startsWith(QLatin1String("sc8551")))
+        if (matches(hw.direct, name)) {
             direct = true;
+        } else {
+            const QString usb = text(d + QStringLiteral("usb_type"));
+            const qsizetype open = usb.indexOf(QLatin1Char('['));
+            if (open >= 0)
+                bc = usb.sliced(open + 1, std::max<qsizetype>(0, usb.indexOf(QLatin1Char(']')) - open - 1));
+            limitWatt = better(limitWatt, volt * number(d + QStringLiteral("input_current_limit"), 1e-6));
+        }
         // chargers in parallel hang on the same input: one voltage, the currents add up
         if (!std::isnan(volt) && !std::isnan(amp)) {
             r.chargerVolt = better(r.chargerVolt, volt);
@@ -125,20 +159,50 @@ Reading readSupplies(const QString &root)
         }
     }
 
+    r.boardCelsius = hottest(root, hw.boardSensors);
+
+    bool feeds = false, strong = false; // strong: a USB-C charger that announces 1.5 A or 3 A
     const QString typec = root + QStringLiteral("/sys/class/typec");
     for (const QString &e : entries(typec, QStringLiteral("port*-partner"))) {
         const QString port = typec + QLatin1Char('/') + e.chopped(int(qstrlen("-partner")));
-        if (!text(port + QStringLiteral("/power_role")).contains(QLatin1String("[sink]")))
-            continue; // the phone feeds a device
+        if (!text(port + QStringLiteral("/power_role")).contains(QLatin1String("[sink]"))) {
+            feeds = true;
+            continue;
+        }
         r.plugged = true;
+        const QString power = text(port + QStringLiteral("/power_operation_mode"));
+        strong = strong || power == QLatin1String("1.5A") || power == QLatin1String("3.0A");
         r.chargerMaxWatt = better(r.chargerMaxWatt, offeredWatt(typec + QLatin1Char('/') + e));
     }
     r.plugged = r.plugged || online;
 
     if (!r.plugged) {
         r.state = Reading::Battery;
+        r.mode = feeds ? Reading::FeedsDevice : Reading::OnBattery;
         return r;
     }
+
+    const bool dcp = bc == QLatin1String("DCP");
+    if (direct || pps)
+        r.mode = Reading::PdPps;
+    else if (pd)
+        r.mode = Reading::PdFixed;
+    else if (dcp && r.chargerVolt > 6.5) // nobody else leaves 5 V without a contract
+        r.mode = Reading::QuickCharge;
+    else if (dcp)
+        r.mode = Reading::Adapter;
+    else if (usbData(root))
+        r.mode = Reading::ComputerData;
+    else if (strong)
+        r.mode = Reading::TypeC;
+    else if (bc == QLatin1String("SDP") || bc == QLatin1String("CDP"))
+        r.mode = Reading::Computer;
+    else
+        r.mode = Reading::UnknownMode;
+    // what the port knows is for 5 V
+    if (r.mode == Reading::QuickCharge)
+        r.chargerMaxWatt = limitWatt;
+
     const bool charging = status == QLatin1String("Charging");
     if (status == QLatin1String("Full"))
         r.state = Reading::Full;
@@ -146,18 +210,20 @@ Reading readSupplies(const QString &root)
         r.state = Reading::Limit;
     else if (!online)
         r.state = Reading::Connecting;
-    else if (!charging && r.celsius <= 1)
+    else if (!charging && r.celsius <= hw.coldUpTo)
         r.state = Reading::TooCold;
-    else if (!charging && r.celsius >= 50)
+    else if (!charging && r.celsius >= hw.hotFrom)
         r.state = Reading::TooHot;
     else if (!charging)
         r.state = Reading::Paused;
-    else if (throttled(root))
+    else if (throttled(root, hw.throttle))
         r.state = Reading::Warm;
     else if (direct)
         r.state = Reading::Direct;
     else if (pd && r.chargerVolt > 6)
         r.state = Reading::PowerDelivery;
+    else if (r.mode == Reading::QuickCharge)
+        r.state = Reading::Quick;
     else if (contract && r.chargerMaxWatt < 4)
         r.state = Reading::Slow;
     else
@@ -184,7 +250,7 @@ int secondsToFull(double nowAh, double fullAh, double amp, int limit, double ter
 }
 
 Charge::Charge(QObject *parent)
-    : QObject(parent), m_root(qEnvironmentVariable("WATTLING_ROOT"))
+    : QObject(parent), m_root(qEnvironmentVariable("WATTLING_ROOT")), m_hw(Hardware::load())
 {
     m_timer.setInterval(500);
     connect(&m_timer, &QTimer::timeout, this, &Charge::update);
@@ -228,7 +294,7 @@ int Charge::seconds() const
 void Charge::update()
 {
     const Reading old = m_r;
-    m_r = readSupplies(m_root);
+    m_r = readSupplies(m_root, m_hw);
     if (!std::isnan(m_r.batteryAmp)) {
         // the current ramps up after plugging in: start over when it changes a lot
         if (!m_steady.isValid() || m_r.state != old.state
