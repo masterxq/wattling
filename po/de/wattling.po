@@ -24,6 +24,10 @@ msgid "Charging"
 msgstr "Laden"
 
 msgctxt "@info charger"
+msgid "Fast charging, Quick Charge"
+msgstr "Schnellladen, Quick Charge"
+
+msgctxt "@info charger"
 msgid "Fast charging, USB PD"
 msgstr "Schnellladen, USB-PD"
 
@@ -106,3 +110,35 @@ msgstr "Kann bis"
 msgctxt "@label"
 msgid "Temperature"
 msgstr "Temperatur"
+
+msgctxt "@label"
+msgid "Mode"
+msgstr "Modus"
+
+msgctxt "@label temperature of the main board"
+msgid "Board"
+msgstr "Platine"
+
+msgctxt "@info how the port is used"
+msgid "Discharging"
+msgstr "Entladen"
+
+msgctxt "@info how the port is used"
+msgid "Powers device"
+msgstr "Versorgt Gerät"
+
+msgctxt "@info how the port is used"
+msgid "PC"
+msgstr "PC"
+
+msgctxt "@info how the port is used"
+msgid "PC/Data"
+msgstr "PC/Daten"
+
+msgctxt "@info how the port is used, a plain 5 V charger"
+msgid "Adapter"
+msgstr "Netzteil"
+
+msgctxt "@info how the port is used"
+msgid "Unknown"
+msgstr "Unbekannt"

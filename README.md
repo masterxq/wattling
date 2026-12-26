@@ -24,9 +24,18 @@ ShowWhenPlugged=true
 Seconds=10
 ```
 
+## Description of the phone
+
+What differs between phones, such as the temperature sensors next to the charger, the names of charge pumps and the end
+of the scale, comes from `wattling/device.ini`. Wattling installs only an example with all keys explained,
+`/usr/share/doc/wattling/examples/device.ini`; the file itself belongs into the package with the settings of the phone
+(tuxling: `/usr/share/tuxling/xdg/wattling/device.ini` in `tuxling-<phone>`). The files are combined key by key:
+`~/.config` before `/etc/xdg` before the other folders of `$XDG_CONFIG_DIRS`. Without any file only the line for the
+board is missing.
+
 ## What it reads
 
-`/sys/class/power_supply` and `/sys/class/typec`, twice a second while it is visible. The power is measured at the input
+`/sys/class/power_supply`, `/sys/class/typec`, `/sys/class/thermal` and `/sys/class/udc`, twice a second while it is visible. The power is measured at the input
 of the charger; charge pumps in parallel (SC8551) are added. A charger without a measurement at the input shows the power
 that goes into the battery. The contract of the port (`tcpm-source-psy-*`) only gives what the charger can deliver.
 

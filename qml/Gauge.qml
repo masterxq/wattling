@@ -8,7 +8,9 @@ Item {
     required property real watt
     required property real mark // what the charger can deliver, NaN: unknown
     property real scaleFactor: 1
-    readonly property real max: 35
+    required property real max
+    // 5 W between the numbers, more on a longer scale
+    readonly property int step: max <= 40 ? 5 : max <= 80 ? 10 : max <= 160 ? 20 : 50
     readonly property real sweep: 270
     width: 444
     height: 444
@@ -26,14 +28,14 @@ Item {
     }
 
     Repeater {
-        model: 2 * gauge.max + 1
+        model: Math.floor(10 * gauge.max / gauge.step + 0.01) + 1
         Item {
             id: tick
             required property int index
             readonly property bool big: index % 10 === 0
             x: 222
             y: 222
-            rotation: gauge.turn(index / 2)
+            rotation: gauge.turn(index * gauge.step / 10)
             Rectangle {
                 width: tick.big ? 2 : 1.2
                 height: tick.big ? 12 : 5
@@ -45,13 +47,13 @@ Item {
         }
     }
     Repeater {
-        model: gauge.max / 5 + 1
+        model: Math.floor(gauge.max / gauge.step + 0.01) + 1
         Text {
             required property int index
-            readonly property real angle: (gauge.turn(index * 5) - 90) * Math.PI / 180
+            readonly property real angle: (gauge.turn(index * gauge.step) - 90) * Math.PI / 180
             x: 222 + 197 * Math.cos(angle) - width / 2
             y: 222 + 197 * Math.sin(angle) - height / 2
-            text: index * 5
+            text: index * gauge.step
             color: "#8A95A3"
             font.pixelSize: 14
         }

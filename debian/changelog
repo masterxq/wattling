@@ -1,3 +1,12 @@
+wattling (0.2.0) unstable; urgency=medium
+
+  * Own layout for landscape.
+  * Mode of the charger (PPS, PD, QC, PC, ...) and temperature of the board.
+  * Properties of the phone come from wattling/device.ini.
+  * Quick Charge: show what the charger really delivers.
+
+ -- masterxq <masterxq@users.noreply.github.com>  Sat, 26 Dec 2026 02:30:00 +0100
+
 wattling (0.1.0) unstable; urgency=medium
 
   * Initial version.
