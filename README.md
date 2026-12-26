@@ -4,7 +4,7 @@ A charging screen for Linux phones with Plasma Mobile. The charging power is a s
 the capabilities of the charger stand next to those of the battery, and the penguin of
 [tuxling](https://github.com/masterxq/tuxling) fills up with the charge.
 
-<img src="docs/screenshot.png" width="270" alt="The charging screen at 18.8 W">
+<img src="docs/screenshot.png" width="270" alt="The charging screen at 16 W">
 
 - **Plugging in** shows it for 10 seconds above everything, the lock screen included. A tap closes it at once. The phone
   is left as it was: the running application goes on, and a display that was off goes off again.
