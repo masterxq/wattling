@@ -106,7 +106,7 @@ Reading readSupplies(const QString &root, const Hardware &hw)
     const QString base = root + QStringLiteral("/sys/class/power_supply");
     QString status, bc; // bc: what the data lines tell about the charger
     bool online = false, contract = false, pd = false, pps = false, direct = false, dash = false;
-    bool unmeasured = false; // direct charging that nobody measures at the input
+    bool unmeasured = false; // Dash that nobody measures at the input
     double limitWatt = nan; // at the input, as set by the driver
 
     for (const QString &name : entries(base)) {
@@ -148,7 +148,7 @@ Reading readSupplies(const QString &root, const Hardware &hw)
         if (isDash || matches(hw.direct, name)) {
             direct = true;
             dash = dash || isDash;
-            unmeasured = unmeasured || std::isnan(amp);
+            unmeasured = unmeasured || (isDash && std::isnan(amp));
         } else {
             const QString usb = text(d + QStringLiteral("usb_type"));
             const qsizetype open = usb.indexOf(QLatin1Char('['));
