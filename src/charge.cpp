@@ -105,7 +105,8 @@ Reading readSupplies(const QString &root, const Hardware &hw)
     Reading r;
     const QString base = root + QStringLiteral("/sys/class/power_supply");
     QString status, bc; // bc: what the data lines tell about the charger
-    bool online = false, contract = false, pd = false, pps = false, direct = false;
+    bool online = false, contract = false, pd = false, pps = false, direct = false, dash = false;
+    bool unmeasured = false; // Dash that nobody measures at the input
     double limitWatt = nan; // at the input, as set by the driver
 
     for (const QString &name : entries(base)) {
@@ -143,8 +144,11 @@ Reading readSupplies(const QString &root, const Hardware &hw)
             r.chargerMaxWatt = better(r.chargerMaxWatt, better(volt, number(d + QStringLiteral("voltage_max"), 1e-6)) * max);
             continue;
         }
-        if (matches(hw.direct, name)) {
+        const bool isDash = matches(hw.dash, name);
+        if (isDash || matches(hw.direct, name)) {
             direct = true;
+            dash = dash || isDash;
+            unmeasured = unmeasured || (isDash && std::isnan(amp));
         } else {
             const QString usb = text(d + QStringLiteral("usb_type"));
             const qsizetype open = usb.indexOf(QLatin1Char('['));
@@ -158,6 +162,10 @@ Reading readSupplies(const QString &root, const Hardware &hw)
             r.chargerAmp = (std::isnan(r.chargerAmp) ? 0 : r.chargerAmp) + std::max(0.0, amp);
         }
     }
+
+    // the charger only sees what does not go directly into the battery; the power there is what counts then
+    if (unmeasured)
+        r.chargerAmp = nan;
 
     r.boardCelsius = hottest(root, hw.boardSensors);
 
@@ -183,7 +191,9 @@ Reading readSupplies(const QString &root, const Hardware &hw)
     }
 
     const bool dcp = bc == QLatin1String("DCP");
-    if (direct || pps)
+    if (dash)
+        r.mode = Reading::Dash;
+    else if (direct || pps)
         r.mode = Reading::PdPps;
     else if (pd)
         r.mode = Reading::PdFixed;
@@ -202,6 +212,8 @@ Reading readSupplies(const QString &root, const Hardware &hw)
     // what the port knows is for 5 V
     if (r.mode == Reading::QuickCharge)
         r.chargerMaxWatt = limitWatt;
+    else if (r.mode == Reading::Dash)
+        r.chargerMaxWatt = nan;
 
     const bool charging = status == QLatin1String("Charging");
     if (status == QLatin1String("Full"))

@@ -96,6 +96,27 @@ private Q_SLOTS:
         QCOMPARE(r.chargerAmp, 3.05);
         QCOMPARE(r.chargerVolt, 8.85);
     }
+    void dash()
+    {
+        Hardware hw;
+        hw.dash = QStringList{QStringLiteral("oneplus-dash")};
+        battery("Charging", "50", "3500000", "300");
+        charger("1", "4200000", "0", "[C] PD PD_PPS");
+        put("power_supply/mt6360-chg.5.auto/usb_type", "Unknown SDP [DCP] CDP");
+        put("power_supply/oneplus-dash/type", "USB");
+        put("power_supply/oneplus-dash/online", "0");
+        partner("source [sink]");
+        Reading r = read(hw);
+        QCOMPARE(r.mode, Reading::Adapter);
+        QCOMPARE(r.chargerAmp, 0.0);
+        put("power_supply/oneplus-dash/online", "1");
+        r = read(hw);
+        QCOMPARE(r.state, Reading::Direct);
+        QCOMPARE(r.mode, Reading::Dash);
+        QCOMPARE(r.chargerVolt, 4.2);
+        QVERIFY(std::isnan(r.chargerAmp)); // the power is that of the battery
+        QVERIFY(std::isnan(r.chargerMaxWatt));
+    }
     void resetKeepsPlugged()
     {
         battery("Discharging", "50", "-400000", "250");

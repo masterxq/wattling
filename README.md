@@ -36,7 +36,7 @@ board is missing.
 ## What it reads
 
 `/sys/class/power_supply`, `/sys/class/typec`, `/sys/class/thermal` and `/sys/class/udc`, twice a second while it is visible. The power is measured at the input
-of the charger; charge pumps in parallel (SC8551) are added. A charger without a measurement at the input shows the power
+of the charger; charge pumps in parallel (SC8551) are added. A charger without a measurement at the input, or OnePlus Dash, shows the power
 that goes into the battery. The contract of the port (`tcpm-source-psy-*`) only gives what the charger can deliver.
 
 `WATTLING_ROOT=<dir>` reads the same tree below another directory.

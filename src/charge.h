@@ -14,7 +14,7 @@ namespace wattling {
 struct Reading {
     enum State { Battery, Connecting, Slow, Normal, Quick, PowerDelivery, Direct, Warm, Full, Limit, TooCold, TooHot, Paused };
     // How the port is used
-    enum Mode { UnknownMode, OnBattery, FeedsDevice, Computer, ComputerData, Adapter, TypeC, QuickCharge, PdFixed, PdPps };
+    enum Mode { UnknownMode, OnBattery, FeedsDevice, Computer, ComputerData, Adapter, TypeC, QuickCharge, PdFixed, PdPps, Dash };
     State state = Battery;
     Mode mode = OnBattery;
     bool plugged = false; // a charger is on the port, also while it resets the contract
@@ -82,6 +82,7 @@ public:
         QuickCharge = Reading::QuickCharge,
         PdFixed = Reading::PdFixed,
         PdPps = Reading::PdPps,
+        Dash = Reading::Dash,
     };
     Q_ENUM(Mode)
 

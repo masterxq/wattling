@@ -46,6 +46,7 @@ Hardware Hardware::fromFiles(const QStringList &files)
         number("Battery/ColdUpTo", h.coldUpTo);
         number("Battery/HotFrom", h.hotFrom);
         list("Charger/Direct", h.direct);
+        list("Charger/Dash", h.dash);
         list("Charger/Contract", h.contract);
         list("Charger/Ignore", h.ignore);
         list("Charger/Throttle", h.throttle);
