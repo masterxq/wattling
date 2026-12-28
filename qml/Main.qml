@@ -46,6 +46,7 @@ Window {
         case Charge.QuickCharge: return "QC"
         case Charge.PdFixed: return "PD"
         case Charge.PdPps: return "PPS"
+        case Charge.Dash: return "Dash"
         }
         return i18nc("@info how the port is used", "Unknown")
     }

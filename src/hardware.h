@@ -13,6 +13,7 @@ struct Hardware {
     double coldUpTo = 1;     // battery temperatures at which the charger pauses
     double hotFrom = 50;
     QStringList direct{QStringLiteral("sc8551*")}; // power supplies of charge pumps
+    QStringList dash; // power supplies that charge the battery directly from a OnePlus Dash charger
     QStringList contract{QStringLiteral("tcpm-source-psy*"), QStringLiteral("ucsi-source-psy*")};
     QStringList ignore; // power supplies that are no charger of their own
     QStringList throttle{QStringLiteral("*-chg"), QStringLiteral("sc8551*")}; // cooling devices that slow charging down
