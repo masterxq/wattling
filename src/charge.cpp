@@ -9,6 +9,9 @@ namespace wattling {
 
 namespace {
 
+constexpr int SettleMs = 6000; // after plugging in, until the contract stands
+constexpr int ResetMs = 2500;  // the longest a charger is away for a reset
+
 const double nan = std::numeric_limits<double>::quiet_NaN();
 
 QString text(const QString &path)
@@ -303,10 +306,38 @@ int Charge::seconds() const
     return secondsToFull(m_r.nowAh, m_r.fullAh, m_avgAmp, m_r.limit);
 }
 
+// Some USB Power Delivery chargers reset while the contract is negotiated: the partner and the voltage are gone for a
+// good second. That is neither unplugging nor a pause.
+void Charge::settle(const Reading &old)
+{
+    if (m_r.plugged) {
+        m_gone.invalidate();
+        if (!old.plugged)
+            m_pluggedFor.start();
+        if (m_r.state == Reading::Paused && m_pluggedFor.elapsed() < SettleMs)
+            m_r.state = Reading::Connecting;
+        return;
+    }
+    if (!old.plugged || m_r.mode == Reading::FeedsDevice)
+        return;
+    if (!m_gone.isValid()) {
+        if (m_pluggedFor.elapsed() >= SettleMs)
+            return;
+        m_gone.start();
+    } else if (m_gone.elapsed() >= ResetMs) {
+        m_gone.invalidate();
+        return;
+    }
+    m_r.plugged = true;
+    m_r.state = Reading::Connecting;
+    m_r.mode = old.mode;
+}
+
 void Charge::update()
 {
     const Reading old = m_r;
     m_r = readSupplies(m_root, m_hw);
+    settle(old);
     if (!std::isnan(m_r.batteryAmp)) {
         // the current ramps up after plugging in: start over when it changes a lot
         if (!m_steady.isValid() || m_r.state != old.state

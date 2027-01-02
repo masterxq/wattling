@@ -126,6 +126,52 @@ private Q_SLOTS:
         partner("[source] sink"); // a USB stick
         QVERIFY(!read().plugged);
     }
+    void chargerResets()
+    {
+        qputenv("WATTLING_ROOT", m_dir->path().toUtf8());
+        const auto partnerGone = [this] {
+            QDir(m_dir->path() + QStringLiteral("/sys/class/typec/port0-partner")).removeRecursively();
+            charger("0", "0", "0", "[C] PD PD_PPS");
+        };
+        battery("Not charging", "50", "-100000", "250");
+        charger("1", "5000000", "100000", "[C] PD PD_PPS");
+        partner("source [sink]");
+        Charge c;
+        int unplugged = 0;
+        connect(&c, &Charge::pluggedChanged, this, [&](bool p) { unplugged += !p; });
+        QCOMPARE(c.state(), int(Reading::Connecting)); // not "Not charging" yet
+        partnerGone();
+        c.update();
+        QTest::qWait(1500);
+        c.update();
+        QVERIFY(c.plugged());
+        QCOMPARE(c.state(), int(Reading::Connecting));
+        battery("Charging", "50", "3000000", "250");
+        charger("1", "8900000", "2180000", "C [PD] PD_PPS");
+        partner("source [sink]");
+        c.update();
+        QCOMPARE(c.state(), int(Reading::PowerDelivery));
+        QCOMPARE(unplugged, 0);
+        // gone for good
+        partnerGone();
+        c.update();
+        QVERIFY(c.plugged());
+        QTest::qWait(2600);
+        c.update();
+        QVERIFY(!c.plugged());
+        QCOMPARE(unplugged, 1);
+        // once the charger has settled, unplugging shows at once and a pause is a pause
+        battery("Not charging", "50", "-100000", "250");
+        charger("1", "5000000", "100000", "[C] PD PD_PPS");
+        c.update();
+        QTest::qWait(6100);
+        c.update();
+        QCOMPARE(c.state(), int(Reading::Paused));
+        partnerGone();
+        c.update();
+        QVERIFY(!c.plugged());
+        qunsetenv("WATTLING_ROOT");
+    }
     void reasons()
     {
         charger("1", "5000000", "100000", "[C] PD PD_PPS");
