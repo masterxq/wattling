@@ -113,10 +113,14 @@ Q_SIGNALS:
     void pluggedChanged(bool plugged);
 
 private:
+    void settle(const Reading &old);
+
     QString m_root;
     Hardware m_hw;
     Reading m_r;
     QTimer m_timer;
+    QElapsedTimer m_pluggedFor; // since the charger came
+    QElapsedTimer m_gone; // since it disappeared while still negotiating
     QElapsedTimer m_steady; // since the current has a meaning for the remaining time
     double m_avgAmp = 0;
 };

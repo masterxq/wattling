@@ -1,3 +1,9 @@
+wattling (0.3.1) unstable; urgency=medium
+
+  * Stay open when the charger resets while it negotiates; "Connecting" instead of "Not charging" meanwhile.
+
+ -- masterxq <masterxq@users.noreply.github.com>  Sat, 02 Jan 2027 12:40:00 +0100
+
 wattling (0.3.0) unstable; urgency=medium
 
   * OnePlus Dash: own mode, the power is that of the battery (key Dash in wattling/device.ini).
